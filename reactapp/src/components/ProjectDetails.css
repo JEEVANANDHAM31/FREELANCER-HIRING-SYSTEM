@@ -1,0 +1,178 @@
+.project-details {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.back-btn {
+  background: #95a5a6;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: background 0.3s;
+}
+
+.back-btn:hover {
+  background: #7f8c8d;
+}
+
+.project-header h1 {
+  color: #2c3e50;
+  margin-bottom: 30px;
+}
+
+.project-info {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 30px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.info-section {
+  margin-bottom: 30px;
+}
+
+.info-section h3 {
+  color: #34495e;
+  margin-bottom: 15px;
+  border-bottom: 2px solid #3498db;
+  padding-bottom: 5px;
+}
+
+.info-section ul {
+  list-style: none;
+  padding: 0;
+}
+
+.info-section li {
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.info-section li:last-child {
+  border-bottom: none;
+}
+
+.action-section {
+  text-align: center;
+  margin-top: 30px;
+}
+
+.submit-proposal-btn {
+  background: #27ae60;
+  color: white;
+  border: none;
+  padding: 12px 30px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.3s;
+}
+
+.submit-proposal-btn:hover {
+  background: #229954;
+}
+
+@media (max-width: 768px) {
+  .project-details {
+    padding: 10px;
+  }
+  
+  .project-info {
+    padding: 20px;
+  }
+}
+
+.proposals-section {
+  margin-top: 40px;
+}
+
+.proposals-section h2 {
+  color: #2c3e50;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #3498db;
+  padding-bottom: 10px;
+}
+
+.no-proposals {
+  text-align: center;
+  padding: 40px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  color: #6c757d;
+  border: 1px solid #dee2e6;
+}
+
+.proposals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.proposal-card {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.proposal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.proposal-header h3 {
+  color: #2c3e50;
+  margin: 0;
+}
+
+.proposal-bid {
+  background: #27ae60;
+  color: white;
+  padding: 5px 15px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+.proposal-content {
+  color: #495057;
+}
+
+.proposal-text {
+  margin-bottom: 15px;
+  line-height: 1.6;
+}
+
+.proposal-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: #6c757d;
+}
+
+.proposal-meta span {
+  display: flex;
+  align-items: center;
+}
+
+.default-proposal {
+  border-left: 4px solid #f0f0f0;
+  background-color: #f9f9f9;
+  opacity: 0.8;
+}
+
+.default-notice {
+  background-color: #f8f9fa;
+  border-left: 4px solid #ffc107;
+  padding: 8px;
+  margin-top: 10px;
+  font-style: italic;
+  color: #666;
+}
