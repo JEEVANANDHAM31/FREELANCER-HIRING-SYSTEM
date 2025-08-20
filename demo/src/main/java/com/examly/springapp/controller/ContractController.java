@@ -8,14 +8,13 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Calendar;
 import java.util.Map;
-
 @RestController
 @RequestMapping("/api/contracts")
-
 public class ContractController {
 
     @Autowired
@@ -27,6 +26,8 @@ public class ContractController {
     @Autowired
     private ContractRepository contractRepo;
 
+    // ✅ Only CLIENTS can create contracts
+    @PreAuthorize("hasRole('CLIENT')")
     @PostMapping
     public ResponseEntity<?> createContract(@Valid @RequestBody Contract contract) {
         if (contract.getProposalId() == null) {
@@ -43,7 +44,6 @@ public class ContractController {
                     .body(Map.of("message", "Contract already exists for this proposal"));
         }
 
-       
         if (contract.getEndDate() == null && contract.getStartDate() != null) {
             Calendar cal = Calendar.getInstance();
             cal.setTime(contract.getStartDate());
@@ -63,11 +63,15 @@ public class ContractController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
+    // ✅ Only ADMIN can view all contracts
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllContracts() {
         return ResponseEntity.ok(contractService.getAllContracts());
     }
 
+    // ✅ Contract parties (CLIENT/FREELANCER) or ADMIN can view specific contract
+    @PreAuthorize("hasRole('CLIENT') or hasRole('FREELANCER') or hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<?> getContractById(@PathVariable Long id) {
         Contract contract = contractService.getContractById(id);
@@ -79,6 +83,8 @@ public class ContractController {
         }
     }
 
+    // ✅ Only ADMIN can update contracts
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateContract(@PathVariable Long id, @Valid @RequestBody Contract updatedContract) {
         Contract contract = contractService.updateContract(id, updatedContract);
@@ -90,6 +96,8 @@ public class ContractController {
         }
     }
 
+    // ✅ Only ADMIN can delete contracts
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteContract(@PathVariable Long id) {
         boolean deleted = contractService.deleteContract(id);

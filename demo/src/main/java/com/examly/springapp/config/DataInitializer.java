@@ -9,6 +9,7 @@ import com.examly.springapp.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -16,6 +17,12 @@ import java.util.List;
 
 @Configuration
 public class DataInitializer {
+
+    private final PasswordEncoder passwordEncoder;
+
+    public DataInitializer(PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
 
     @Bean
     CommandLineRunner initDatabase(
@@ -30,28 +37,28 @@ public class DataInitializer {
                 systemUser = new User();
                 systemUser.setName("System");
                 systemUser.setEmail("system@platform.com");
-                systemUser.setPassword("system123");
+                systemUser.setPassword(passwordEncoder.encode("system123"));
                 systemUser.setRole(User.Role.ADMIN);
                 systemUser = userRepository.save(systemUser);
 
                 User client = new User();
                 client.setName("client1");
                 client.setEmail("client1@example.com");
-                client.setPassword("password123");
+                client.setPassword(passwordEncoder.encode("password123"));
                 client.setRole(User.Role.CLIENT);
                 client = userRepository.save(client);
 
                 User freelancer1 = new User();
                 freelancer1.setName("freelancer1");
                 freelancer1.setEmail("freelancer1@example.com");
-                freelancer1.setPassword("password123");
+                freelancer1.setPassword(passwordEncoder.encode("password123"));
                 freelancer1.setRole(User.Role.FREELANCER);
                 freelancer1 = userRepository.save(freelancer1);
 
                 User freelancer2 = new User();
                 freelancer2.setName("freelancer2");
                 freelancer2.setEmail("freelancer2@example.com");
-                freelancer2.setPassword("password123");
+                freelancer2.setPassword(passwordEncoder.encode("password123"));
                 freelancer2.setRole(User.Role.FREELANCER);
                 freelancer2 = userRepository.save(freelancer2);
 
@@ -112,7 +119,7 @@ public class DataInitializer {
                         User newSystemUser = new User();
                         newSystemUser.setName("System");
                         newSystemUser.setEmail("system@platform.com");
-                        newSystemUser.setPassword("system123");
+                        newSystemUser.setPassword(passwordEncoder.encode("system123"));
                         newSystemUser.setRole(User.Role.ADMIN);
                         return userRepository.save(newSystemUser);
                     });

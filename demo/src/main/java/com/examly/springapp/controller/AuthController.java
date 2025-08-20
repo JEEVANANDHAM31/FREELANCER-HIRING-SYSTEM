@@ -1,122 +1,115 @@
 package com.examly.springapp.controller;
 
+import com.examly.springapp.dto.LoginRequest;
+import com.examly.springapp.dto.LoginResponse;
+import com.examly.springapp.dto.MessageResponse;
 import com.examly.springapp.model.User;
 import com.examly.springapp.repository.UserRepository;
+import com.examly.springapp.security.JwtUtils;
+import com.examly.springapp.security.UserDetailsImpl;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
-
+@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8081", "http://127.0.0.1:8081"}, maxAge = 3600)
 public class AuthController {
 
     @Autowired
-    private UserRepository userRepository;
-
-    @GetMapping("/register")
-    public ResponseEntity<?> registerGetInfo() {
-        return ResponseEntity.ok(Map.of(
-            "message", "This endpoint only supports POST requests for registration",
-            "usage", "Send POST request with JSON body: {name, email, password, role}",
-            "example", Map.of(
-                "name", "John Doe",
-                "email", "john@example.com",
-                "password", "password123",
-                "role", "CLIENT"
-            )
-        ));
-    }
+    AuthenticationManager authenticationManager;
+    @Autowired
+    UserRepository userRepository;
+    @Autowired
+    PasswordEncoder passwordEncoder;
+    @Autowired
+    JwtUtils jwtUtils;
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestBody Map<String, String> request) {
-        try {
-            String name = request.get("name");
-            String email = request.get("email");
-            String password = request.get("password");
-            String roleStr = request.get("role");
-
-            // Validate input
-            if (name == null || email == null || password == null || roleStr == null) {
-                return ResponseEntity.badRequest().body(Map.of("message", "All fields are required"));
-            }
-
-            // Check if user already exists
-            if (userRepository.existsByEmail(email)) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Email already exists"));
-            }
-
-            // Parse role
-            User.Role role;
-            try {
-                role = User.Role.valueOf(roleStr.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Invalid role"));
-            }
-
-            // Create new user
-            User user = new User(name, email, password, role);
-            userRepository.save(user);
-
-            return ResponseEntity.ok(Map.of("message", "User registered successfully"));
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("message", "Registration failed"));
+    public ResponseEntity<?> registerUser(@Valid @RequestBody User userRequest) {
+        if (userRepository.existsByEmail(userRequest.getEmail())) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Error: Email is already in use!"));
         }
-    }
 
-    @GetMapping("/login")
-    public ResponseEntity<?> loginGetInfo() {
-        return ResponseEntity.ok(Map.of(
-            "message", "This endpoint only supports POST requests for login",
-            "usage", "Send POST request with JSON body: {email, password}",
-            "example", Map.of(
-                "email", "user@example.com",
-                "password", "password123"
-            )
-        ));
+        User user = new User();
+        user.setName(userRequest.getName());
+        user.setEmail(userRequest.getEmail());
+        user.setPassword(passwordEncoder.encode(userRequest.getPassword()));
+        user.setRole(userRequest.getRole());
+
+        userRepository.save(user);
+        return ResponseEntity.ok(new MessageResponse("User registered successfully!"));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> loginUser(@RequestBody Map<String, String> request) {
-        try {
-            String email = request.get("email");
-            String password = request.get("password");
+    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
 
-            // Validate input
-            if (email == null || password == null) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Email and password are required"));
-            }
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        
+        String jwt = jwtUtils.generateJwtToken(authentication);
+        
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        String role = userDetails.getAuthorities().stream()
+                .findFirst()
+                .map(item -> item.getAuthority())
+                .orElse(null);
 
-            // Find user
-            Optional<User> userOptional = userRepository.findByEmail(email);
-            if (userOptional.isEmpty()) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Invalid credentials"));
-            }
+        return ResponseEntity.ok(new LoginResponse(jwt,
+                userDetails.getId(),
+                userDetails.getUsername(),
+                userDetails.getUsername(),
+                role));
+    }
 
-            User user = userOptional.get();
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/users")
+    public ResponseEntity<List<User>> getAllUsers() {
+        List<User> users = userRepository.findAll();
+        return ResponseEntity.ok(users);
+    }
 
-            // Check password (in real app, use password encoder)
-            if (!user.getPassword().equals(password)) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Invalid credentials"));
-            }
-
-            // Create response with user info and token
-            Map<String, Object> response = new HashMap<>();
-            response.put("token", "jwt-token-placeholder"); // In real app, use JWT
-            response.put("user", Map.of(
-                "id", user.getId(),
-                "name", user.getName(),
-                "email", user.getEmail(),
-                "role", user.getRole().toString()
-            ));
-
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("message", "Login failed"));
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<MessageResponse> deleteUser(@PathVariable Long id) {
+        if (!userRepository.existsById(id)) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Error: User not found!"));
         }
+        userRepository.deleteById(id);
+        return ResponseEntity.ok(new MessageResponse("User deleted successfully!"));
+    }
+
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
+    @GetMapping("/profile/{id}")
+    public ResponseEntity<User> getUserProfile(@PathVariable Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Error: User not found!"));
+        return ResponseEntity.ok(user);
+    }
+
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
+    @PutMapping("/profile/{id}")
+    public ResponseEntity<MessageResponse> updateUserProfile(@PathVariable Long id, @Valid @RequestBody User userRequest) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Error: User not found!"));
+
+        user.setName(userRequest.getName());
+        user.setEmail(userRequest.getEmail());
+        if (userRequest.getPassword() != null && !userRequest.getPassword().isEmpty()) {
+            user.setPassword(passwordEncoder.encode(userRequest.getPassword()));
+        }
+
+        userRepository.save(user);
+        return ResponseEntity.ok(new MessageResponse("User updated successfully!"));
     }
 }
